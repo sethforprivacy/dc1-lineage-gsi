@@ -95,6 +95,18 @@ sudo DC1_STOCK=~/dc1-stock tools/flash-stock.sh
 It expects `$DC1_STOCK/fw/<build>.jagar.user-image/` and
 `$DC1_STOCK/spflash/SP_Flash_Tool_v6.*_Linux/`.
 
+### The tool finds the tablet, then immediately says `connect brom failed`
+
+If you ran the vendor tool directly, use `tools/flash-stock.sh` above with a C
+compiler installed (`build-essential` on Debian or Ubuntu). The script builds
+a small adapter for the v6.2228 Linux tool and loads it for that run.
+
+One confirmed cause is visible in a system call trace as
+`ioctl(..., TIOCCBRK) = -1 EOPNOTSUPP`. The tool asks the USB serial driver
+to clear a break signal and aborts when the port doesn't support that signal.
+The adapter accepts that specific response. A DC-1 on kernel 7.0.2-6-pve
+completed all 22 partitions and the reboot command with this fix.
+
 ## What survives, what does not
 
 | | Effect |

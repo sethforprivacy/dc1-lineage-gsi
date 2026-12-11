@@ -50,6 +50,17 @@ if [ -f "$TOOL/99-ttyacms.rules" ]; then
     udevadm control --reload-rules
 fi
 
+# Build the serial adapter before asking the operator to connect the tablet.
+flash_env=()
+if [[ $(basename "$TOOL") == SP_Flash_Tool_v6.2228_Linux ]] && command -v cc >/dev/null; then
+    compat_dir=$(mktemp -d /tmp/dc1-serial.XXXXXXXX)
+    trap 'rm -rf -- "$compat_dir"' EXIT
+    cc -O2 -shared -fPIC -o "$compat_dir/dc1-serial.so" "$(dirname "${BASH_SOURCE[0]}")/dc1-serial.c"
+    flash_env+=("LD_PRELOAD=$compat_dir/dc1-serial.so${LD_PRELOAD:+:$LD_PRELOAD}")
+elif [[ $(basename "$TOOL") == SP_Flash_Tool_v6.2228_Linux ]]; then
+    echo "Using the vendor tool without the serial fix. If the connection fails, install a C compiler and rerun." >&2
+fi
+
 echo "== power the tablet fully OFF, then plug in USB =="
 cd "$TOOL"
-exec ./SPFlashToolV6 -f "$FLASHXML" -a "$AUTH" -c download -t with 2>&1 | tee "$LOG"
+env "${flash_env[@]}" ./SPFlashToolV6 -f "$FLASHXML" -a "$AUTH" -c download -t with 2>&1 | tee "$LOG"
